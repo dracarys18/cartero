@@ -44,6 +44,7 @@ data class ArticleEntity(
     val summary: String,
     val content: String?,
     val imageUrl: String?,
+    val commentsUrl: String? = null,
     val author: String?,
     val source: String,
     val topic: String?,

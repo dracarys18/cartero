@@ -188,6 +188,7 @@ private fun ParsedItem.toArticle(feed: FeedEntity, baseUrl: String, now: Long): 
         summary = Html.text(summary ?: content, SUMMARY_CHARS),
         content = body,
         imageUrl = Html.resolve(link ?: baseUrl, imageUrl) ?: Html.firstImage(body, link ?: baseUrl),
+        commentsUrl = commentsUrl,
         author = author?.let(Html::text)?.ifEmpty { null },
         source = source?.trim()?.ifEmpty { null } ?: feed.title,
         topic = topic?.trim()?.ifEmpty { null },

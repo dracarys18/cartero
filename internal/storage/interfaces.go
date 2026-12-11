@@ -22,6 +22,7 @@ type Item interface {
 	GetFeedContent() string
 	GetAuthor() string
 	GetImageURL() string
+	GetCommentsURL() string
 	GetMatchedKeywords() string
 	GetEmbedding() (string, []float32)
 }
@@ -35,6 +36,7 @@ type FeedEntry struct {
 	Author          string
 	Source          string
 	ImageURL        string
+	CommentsURL     string
 	MatchedKeywords string
 	Hash            string
 	EntryTimestamp  time.Time
@@ -70,7 +72,7 @@ type EntryStore interface {
 	ExistsByHash(ctx context.Context, hashes []string) ([]string, error)
 	MarkPublished(ctx context.Context, itemID, target string) error
 	IsPublished(ctx context.Context, itemID, target string) (bool, error)
-	InsertEntry(ctx context.Context, id, title string, link *url.URL, description, content, author, source, imageURL, matchedKeywords string, publishedAt time.Time) error
+	InsertEntry(ctx context.Context, id, title string, link *url.URL, description, content, author, source, imageURL, commentsURL, matchedKeywords string, publishedAt time.Time) error
 	ListRecentEntries(ctx context.Context, limit int) ([]FeedEntry, error)
 	ListPublishedEntries(ctx context.Context, target string, limit int) ([]FeedEntry, error)
 	ListEntriesPaginated(ctx context.Context, page, perPage int, filter EntryFilter) (*PaginationResult, error)

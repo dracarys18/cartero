@@ -15,6 +15,7 @@ type FeedItem struct {
 	Content     string   `json:"content,omitempty"`
 	Author      string   `json:"author,omitempty"`
 	ImageURL    string   `json:"image_url,omitempty"`
+	CommentsURL string   `json:"comments_url,omitempty"`
 	Published   string   `json:"published"`
 }
 
@@ -38,6 +39,7 @@ func (f *FeedItem) From(item *types.Item) {
 	f.Content = item.GetFeedContent()
 	f.Author = item.GetAuthor()
 	f.ImageURL = item.GetImageURL()
+	f.CommentsURL = item.GetCommentsURL()
 	f.Published = item.Timestamp.Format(time.RFC3339)
 }
 
@@ -74,6 +76,7 @@ func InsertIntoStore(ctx context.Context, store storage.EntryStore, entry FeedEn
 		entry.Item.Author,
 		entry.Source,
 		entry.Item.ImageURL,
+		entry.Item.CommentsURL,
 		entry.MatchedKeywords,
 		publishedAt,
 	)

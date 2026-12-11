@@ -5,6 +5,7 @@ import androidx.room3.DaoReturnTypeConverters
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.migration.Migration
 import androidx.room3.paging.PagingSourceDaoReturnTypeConverter
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
@@ -13,7 +14,7 @@ import kotlinx.coroutines.IO
 
 @Database(
     entities = [FeedEntity::class, ArticleEntity::class, RuleEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
@@ -31,8 +32,15 @@ abstract class CarteroDatabase : RoomDatabase() {
         fun build(builder: Builder<CarteroDatabase>): CarteroDatabase =
             builder
                 .addCallback(DefaultFeed)
+                .addMigrations(AddCommentsUrl)
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
+
+        private object AddCommentsUrl : Migration(1, 2) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("ALTER TABLE articles ADD COLUMN commentsUrl TEXT")
+            }
+        }
     }
 
     private object DefaultFeed : Callback() {

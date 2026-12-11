@@ -35,6 +35,7 @@ object XmlFeedParser {
                 "title" -> item.title = child.textValue()
                 "link" -> link(child, item)
                 "guid", "id" -> item.guid = child.textValue()
+                "comments" -> item.commentsUrl = child.textValue()
                 "description" -> item.summary = child.textValue()
                 "summary" -> item.summary = child.markup()
                 "encoded" -> item.content = child.textValue()

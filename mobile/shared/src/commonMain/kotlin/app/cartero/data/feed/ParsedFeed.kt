@@ -13,6 +13,7 @@ data class ParsedItem(
     val summary: String?,
     val content: String?,
     val imageUrl: String?,
+    val commentsUrl: String?,
     val author: String?,
     val source: String?,
     val topic: String?,
@@ -26,6 +27,7 @@ class ItemBuilder {
     var summary: String? = null
     var content: String? = null
     var imageUrl: String? = null
+    var commentsUrl: String? = null
     var author: String? = null
     var source: String? = null
     var topic: String? = null
@@ -40,6 +42,7 @@ class ItemBuilder {
         summary = summary,
         content = content,
         imageUrl = imageUrl,
+        commentsUrl = commentsUrl,
         author = author,
         source = source,
         topic = topic ?: category,

@@ -189,6 +189,13 @@ func (i *Item) GetImageURL() string {
 	return ""
 }
 
+func (i *Item) GetCommentsURL() string {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+
+	return i.metaString("comments")
+}
+
 func (i *Item) SetEmbedding(model string, v []float32) {
 	i.mu.Lock()
 	defer i.mu.Unlock()

@@ -69,6 +69,7 @@ type rssChannel struct {
 type rssItem struct {
 	Title       string        `xml:"title"`
 	Link        string        `xml:"link,omitempty"`
+	Comments    string        `xml:"comments,omitempty"`
 	GUID        rssGUID       `xml:"guid"`
 	Description string        `xml:"description,omitempty"`
 	Content     *cdata        `xml:"content:encoded"`
@@ -147,6 +148,7 @@ type jsonFeedItem struct {
 	ContentHTML   string          `json:"content_html,omitempty"`
 	ContentText   string          `json:"content_text,omitempty"`
 	Image         string          `json:"image,omitempty"`
+	Comments      string          `json:"comments,omitempty"`
 	DatePublished *time.Time      `json:"date_published,omitempty"`
 	Authors       []jsonAuthor    `json:"authors,omitempty"`
 	Tags          []string        `json:"tags,omitempty"`
@@ -173,6 +175,7 @@ func (h *Handler) encodeRSS(entries []storage.FeedEntry) ([]byte, error) {
 		item := rssItem{
 			Title:       e.Title,
 			Link:        e.Link,
+			Comments:    e.CommentsURL,
 			GUID:        rssGUID{Value: e.ID},
 			Description: e.Description,
 			Creator:     e.Author,
@@ -271,6 +274,7 @@ func (h *Handler) encodeJSON(entries []storage.FeedEntry) ([]byte, error) {
 			ContentHTML: renderHTML(e.Content),
 			ContentText: e.Content,
 			Image:       e.ImageURL,
+			Comments:    e.CommentsURL,
 			Cartero: jsonCarteroMeta{
 				Source:         utils.Readable(e.Source),
 				ReadingMinutes: readingMinutes(e.Content),

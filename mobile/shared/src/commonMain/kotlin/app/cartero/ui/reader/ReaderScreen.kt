@@ -46,6 +46,7 @@ import app.cartero.resources.ic_arrow_back
 import app.cartero.resources.ic_bookmark
 import app.cartero.resources.ic_bookmark_filled
 import app.cartero.resources.ic_close_fullscreen
+import app.cartero.resources.ic_comment
 import app.cartero.resources.ic_format_size
 import app.cartero.resources.ic_open_in_full
 import app.cartero.resources.ic_open_in_new
@@ -179,6 +180,11 @@ fun ReaderScreen(
                 }
                 IconButton(onClick = { textSheet = true }) {
                     Icon(painterResource(Res.drawable.ic_format_size), contentDescription = "Text settings")
+                }
+                current?.commentsUrl?.let { comments ->
+                    IconButton(onClick = { actions.openLink(comments, settings.inAppBrowser) }) {
+                        Icon(painterResource(Res.drawable.ic_comment), contentDescription = "Comments")
+                    }
                 }
                 current?.url?.let { url ->
                     IconButton(onClick = { actions.openLink(url, settings.inAppBrowser) }) {

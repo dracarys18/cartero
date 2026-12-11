@@ -25,8 +25,8 @@ func (s *entryStore) Store(ctx context.Context, item storage.Item) error {
 	publishedAt := sql.NullTime{Valid: !item.GetTimestamp().IsZero(), Time: item.GetTimestamp()}
 
 	query := `
-		INSERT INTO feed_entries (id, hash, source, entry_timestamp, title, link, description, content, author, image_url, matched_keywords, published_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		INSERT INTO feed_entries (id, hash, source, entry_timestamp, title, link, description, content, author, image_url, comments_url, matched_keywords, published_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		ON CONFLICT(id) DO UPDATE SET
 			title = EXCLUDED.title,
 			link = EXCLUDED.link,
@@ -34,6 +34,7 @@ func (s *entryStore) Store(ctx context.Context, item storage.Item) error {
 			content = EXCLUDED.content,
 			author = EXCLUDED.author,
 			image_url = EXCLUDED.image_url,
+			comments_url = EXCLUDED.comments_url,
 			matched_keywords = EXCLUDED.matched_keywords,
 			published_at = EXCLUDED.published_at
 	`
@@ -41,7 +42,7 @@ func (s *entryStore) Store(ctx context.Context, item storage.Item) error {
 	_, err := s.db.ExecContext(ctx, query,
 		item.GetID(), h, item.GetSource(), item.GetTimestamp(), item.GetTitle(),
 		item.GetLink().String(), item.GetDescription(), item.GetFeedContent(), item.GetAuthor(),
-		item.GetImageURL(), item.GetMatchedKeywords(), publishedAt,
+		item.GetImageURL(), item.GetCommentsURL(), item.GetMatchedKeywords(), publishedAt,
 	)
 	if err != nil {
 		return fmt.Errorf("failed to store entry: %w", err)
@@ -111,10 +112,10 @@ func (s *entryStore) IsPublished(ctx context.Context, itemID, target string) (bo
 	return exists, nil
 }
 
-func (s *entryStore) InsertEntry(ctx context.Context, id, title string, link *url.URL, description, content, author, source, imageURL, matchedKeywords string, publishedAt time.Time) error {
+func (s *entryStore) InsertEntry(ctx context.Context, id, title string, link *url.URL, description, content, author, source, imageURL, commentsURL, matchedKeywords string, publishedAt time.Time) error {
 	query := `
-		INSERT INTO feed_entries (id, title, link, description, content, author, source, image_url, matched_keywords, hash, published_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		INSERT INTO feed_entries (id, title, link, description, content, author, source, image_url, comments_url, matched_keywords, hash, published_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		ON CONFLICT(id) DO UPDATE SET
 			title = EXCLUDED.title,
 			link = EXCLUDED.link,
@@ -122,6 +123,7 @@ func (s *entryStore) InsertEntry(ctx context.Context, id, title string, link *ur
 			content = EXCLUDED.content,
 			author = EXCLUDED.author,
 			image_url = EXCLUDED.image_url,
+			comments_url = EXCLUDED.comments_url,
 			matched_keywords = EXCLUDED.matched_keywords,
 			hash = EXCLUDED.hash,
 			published_at = EXCLUDED.published_at
@@ -129,7 +131,7 @@ func (s *entryStore) InsertEntry(ctx context.Context, id, title string, link *ur
 
 	publishedAtNull := sql.NullTime{Valid: !publishedAt.IsZero(), Time: publishedAt}
 
-	_, err := s.db.ExecContext(ctx, query, id, title, link.String(), description, content, author, source, imageURL, matchedKeywords, hash.HashURL(link), publishedAtNull)
+	_, err := s.db.ExecContext(ctx, query, id, title, link.String(), description, content, author, source, imageURL, commentsURL, matchedKeywords, hash.HashURL(link), publishedAtNull)
 	if err != nil {
 		return fmt.Errorf("failed to insert feed entry: %w", err)
 	}
@@ -139,7 +141,7 @@ func (s *entryStore) InsertEntry(ctx context.Context, id, title string, link *ur
 
 func (s *entryStore) ListRecentEntries(ctx context.Context, limit int) ([]storage.FeedEntry, error) {
 	query := `
-		SELECT id, title, link, description, content, author, source, image_url, matched_keywords, hash, entry_timestamp, published_at, created_at
+		SELECT id, title, link, description, content, author, source, image_url, comments_url, matched_keywords, hash, entry_timestamp, published_at, created_at
 		FROM feed_entries
 		ORDER BY published_at DESC, created_at DESC
 		LIMIT $1
@@ -156,7 +158,7 @@ func (s *entryStore) ListRecentEntries(ctx context.Context, limit int) ([]storag
 
 func (s *entryStore) ListPublishedEntries(ctx context.Context, target string, limit int) ([]storage.FeedEntry, error) {
 	query := `
-		SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at
+		SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.comments_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at
 		FROM feed_entries fe
 		JOIN published p ON p.item_id = fe.id AND p.target = $1
 		ORDER BY p.published_at DESC
@@ -176,7 +178,7 @@ func (s *entryStore) ListEntriesPaginated(ctx context.Context, page, perPage int
 	offset := (page - 1) * perPage
 
 	query := `
-		SELECT id, title, link, description, content, author, source, image_url, matched_keywords, hash, entry_timestamp, published_at, created_at,
+		SELECT id, title, link, description, content, author, source, image_url, comments_url, matched_keywords, hash, entry_timestamp, published_at, created_at,
 		       COUNT(*) OVER() AS total_count
 		FROM feed_entries
 		WHERE title <> '' AND created_at >= $1 AND created_at < $2
@@ -199,7 +201,7 @@ func (s *entryStore) ListEntriesPaginated(ctx context.Context, page, perPage int
 		var entry storage.FeedEntry
 		var link, description, content, author sql.NullString
 		var publishedAt sql.NullTime
-		var imageURL sql.NullString
+		var imageURL, commentsURL sql.NullString
 		var matchedKeywords sql.NullString
 		var hash sql.NullString
 		var entryTimestamp sql.NullTime
@@ -213,6 +215,7 @@ func (s *entryStore) ListEntriesPaginated(ctx context.Context, page, perPage int
 			&author,
 			&entry.Source,
 			&imageURL,
+			&commentsURL,
 			&matchedKeywords,
 			&hash,
 			&entryTimestamp,
@@ -230,6 +233,10 @@ func (s *entryStore) ListEntriesPaginated(ctx context.Context, page, perPage int
 
 		if imageURL.Valid {
 			entry.ImageURL = imageURL.String
+		}
+
+		if commentsURL.Valid {
+			entry.CommentsURL = commentsURL.String
 		}
 
 		if matchedKeywords.Valid {
@@ -289,7 +296,7 @@ func (s *entryStore) scanEntries(rows *sql.Rows, capacity int) ([]storage.FeedEn
 		var entry storage.FeedEntry
 		var link, description, content, author sql.NullString
 		var publishedAt sql.NullTime
-		var imageURL sql.NullString
+		var imageURL, commentsURL sql.NullString
 		var matchedKeywords sql.NullString
 		var hash sql.NullString
 		var entryTimestamp sql.NullTime
@@ -303,6 +310,7 @@ func (s *entryStore) scanEntries(rows *sql.Rows, capacity int) ([]storage.FeedEn
 			&author,
 			&entry.Source,
 			&imageURL,
+			&commentsURL,
 			&matchedKeywords,
 			&hash,
 			&entryTimestamp,
@@ -319,6 +327,10 @@ func (s *entryStore) scanEntries(rows *sql.Rows, capacity int) ([]storage.FeedEn
 
 		if imageURL.Valid {
 			entry.ImageURL = imageURL.String
+		}
+
+		if commentsURL.Valid {
+			entry.CommentsURL = commentsURL.String
 		}
 
 		if matchedKeywords.Valid {
@@ -366,7 +378,7 @@ func (s *entryStore) Search(ctx context.Context, query string, limit int) ([]sto
 		WITH parsed AS (
 			SELECT websearch_to_tsquery('english', $1) AS ts
 		), hits AS (
-			SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at,
+			SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.comments_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at,
 				CASE
 					WHEN fe.keyword_vector @@ parsed.ts THEN 1
 					WHEN fe.title_vector @@ parsed.ts THEN 2
@@ -378,7 +390,7 @@ func (s *entryStore) Search(ctx context.Context, query string, limit int) ([]sto
 			   OR fe.title_vector @@ parsed.ts
 			   OR fe.body_vector @@ parsed.ts
 		)
-		SELECT id, title, link, description, content, author, source, image_url, matched_keywords, hash, entry_timestamp, published_at, created_at
+		SELECT id, title, link, description, content, author, source, image_url, comments_url, matched_keywords, hash, entry_timestamp, published_at, created_at
 		FROM hits
 		ORDER BY tier ASC, rank DESC, published_at DESC NULLS LAST
 		LIMIT $2
@@ -395,7 +407,7 @@ func (s *entryStore) Search(ctx context.Context, query string, limit int) ([]sto
 
 func (s *entryStore) SearchSimilar(ctx context.Context, model string, embedding []float32, maxDistance float64, limit int) ([]storage.FeedEntry, error) {
 	q := `
-		SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at
+		SELECT fe.id, fe.title, fe.link, fe.description, fe.content, fe.author, fe.source, fe.image_url, fe.comments_url, fe.matched_keywords, fe.hash, fe.entry_timestamp, fe.published_at, fe.created_at
 		FROM feed_entries fe
 		JOIN entry_embeddings e ON e.id = fe.id
 		WHERE e.model = $1 AND (e.embedding <=> $2::vector) <= $3
