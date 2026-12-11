@@ -73,12 +73,14 @@ interface ArticleDao {
             topic = :topic,
             source = :source,
             imageUrl = COALESCE(:imageUrl, imageUrl),
+            commentsUrl = COALESCE(:commentsUrl, commentsUrl),
             publishedAt = COALESCE(:publishedAt, publishedAt),
             content = CASE WHEN fullText THEN content ELSE :content END,
             readingMinutes = CASE WHEN fullText THEN readingMinutes ELSE :readingMinutes END
         WHERE feedId = :feedId AND guid = :guid AND (
             title IS NOT :title OR summary IS NOT :summary OR topic IS NOT :topic OR source IS NOT :source
             OR (:imageUrl IS NOT NULL AND imageUrl IS NOT :imageUrl)
+            OR (:commentsUrl IS NOT NULL AND commentsUrl IS NOT :commentsUrl)
             OR (:publishedAt IS NOT NULL AND publishedAt IS NOT :publishedAt)
             OR (fullText = 0 AND content IS NOT :content)
         )
@@ -91,6 +93,7 @@ interface ArticleDao {
         summary: String,
         content: String?,
         imageUrl: String?,
+        commentsUrl: String?,
         publishedAt: Long?,
         source: String,
         topic: String?,
@@ -109,6 +112,7 @@ interface ArticleDao {
                     summary = article.summary,
                     content = article.content,
                     imageUrl = article.imageUrl,
+                    commentsUrl = article.commentsUrl,
                     publishedAt = article.publishedAt.takeIf { it < now },
                     source = article.source,
                     topic = article.topic,
