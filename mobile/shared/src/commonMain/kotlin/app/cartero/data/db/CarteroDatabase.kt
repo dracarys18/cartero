@@ -14,7 +14,7 @@ import kotlinx.coroutines.IO
 
 @Database(
     entities = [FeedEntity::class, ArticleEntity::class, RuleEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @DaoReturnTypeConverters(PagingSourceDaoReturnTypeConverter::class)
@@ -32,13 +32,19 @@ abstract class CarteroDatabase : RoomDatabase() {
         fun build(builder: Builder<CarteroDatabase>): CarteroDatabase =
             builder
                 .addCallback(DefaultFeed)
-                .addMigrations(AddCommentsUrl)
+                .addMigrations(AddCommentsUrl, RefetchFeeds)
                 .setQueryCoroutineContext(Dispatchers.IO)
                 .build()
 
         private object AddCommentsUrl : Migration(1, 2) {
             override suspend fun migrate(connection: SQLiteConnection) {
                 connection.execSQL("ALTER TABLE articles ADD COLUMN commentsUrl TEXT")
+            }
+        }
+
+        private object RefetchFeeds : Migration(2, 3) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL("UPDATE feeds SET etag = NULL, lastModified = NULL, syncedAt = 0")
             }
         }
     }
