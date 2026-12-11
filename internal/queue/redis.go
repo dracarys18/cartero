@@ -12,10 +12,9 @@ type RedisConnection struct {
 
 func NewRedisConnection(addr, password string, db int) (*RedisConnection, error) {
 	client := redis.NewClient(&redis.Options{
-		Addr:          addr,
-		Password:      password,
-		DB:            db,
-		UnstableResp3: true,
+		Addr:     addr,
+		Password: password,
+		DB:       db,
 	})
 
 	if err := client.Ping(context.Background()).Err(); err != nil {

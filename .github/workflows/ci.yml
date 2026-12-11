@@ -41,6 +41,6 @@ jobs:
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v7
         with:
-          version: v2.10.1
+          version: v2.16.0
           args: --timeout=5m
 
